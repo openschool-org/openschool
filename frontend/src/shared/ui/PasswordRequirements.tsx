@@ -1,4 +1,4 @@
-import { CheckCircleFilled, InfoCircleOutlined } from "@ant-design/icons";
+import { CheckOutlined } from "@ant-design/icons";
 import { validateNewPassword } from "@/shared/auth/password";
 
 interface Props {
@@ -22,11 +22,12 @@ export default function PasswordRequirements({ password, confirm }: Props) {
 
   return (
     <div className="os-password-guidance" aria-live="polite">
-      <div className="os-password-guidance__title"><InfoCircleOutlined aria-hidden /> Password requirements</div>
+      <div className="os-password-guidance__title">Password must have</div>
       <div className="os-password-guidance__checks">
         {checks.map(([valid, label]) => (
           <span key={label} className={valid ? "is-valid" : "is-invalid"}>
-            <CheckCircleFilled aria-hidden /> {label}
+            <CheckOutlined aria-hidden /> {label}
+            <span className="os-sr-only">{valid ? " (done)" : " (not yet)"}</span>
           </span>
         ))}
       </div>

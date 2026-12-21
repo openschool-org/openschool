@@ -1,24 +1,19 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Navigate } from "react-router";
 import { SignInButton } from "@thunderid/react";
-import { Button } from "antd";
-import { CheckCircleFilled, LockOutlined, TeamOutlined } from "@ant-design/icons";
+import { Button, Card, Divider, Result, Steps, Typography } from "antd";
 import TextField from "@/shared/ui/TextField";
 import PasswordField from "@/shared/ui/PasswordField";
 import { useSetupStatus, useRegisterAdmin } from "@/features/school/queries/useSetup";
 import { EMAIL_RE } from "@/shared/lib/validation";
 import { isValidSriLankanPhone, PHONE_INVALID_TEXT } from "@/shared/lib/phone";
 import { validateNewPassword } from "@/shared/auth/password";
-import CustomStepper from "@/features/school/components/setup/CustomStepper";
 import MutationErrorNotification from "@/shared/ui/MutationErrorNotification";
 import ErrorSummary from "@/shared/ui/ErrorSummary";
 import PasswordRequirements from "@/shared/ui/PasswordRequirements";
 import { useErrorSummary } from "@/shared/hooks/useErrorSummary";
 
-const STEPS = [
-  { label: "Admin account", description: "Create the first admin" },
-  { label: "School setup", description: "Register your school" },
-];
+const STEPS = [{ title: "Admin account" }, { title: "School setup" }];
 
 const EMPTY = { givenName: "", familyName: "", email: "", username: "", phone: "", password: "", confirmPassword: "" };
 type Field = keyof typeof EMPTY;
@@ -79,87 +74,83 @@ export default function FirstRunSetup() {
     );
   };
 
-  if (done) {
-    return (
-      <div className="os-setup-wrapper">
-        <div className="os-setup-card os-setup-card--success">
-          <div className="os-setup-success-icon"><CheckCircleFilled /></div>
-          <h1 className="os-setup-card__title">Admin account created</h1>
-          <p className="os-setup-card__subtitle">
-            Sign in with the credentials you just set, then head to <strong>Settings</strong> to register your school's details.
-          </p>
-          <Button type="primary" size="large" href="/signin" className="os-full-width-btn">Go to sign in</Button>
-        </div>
+  const shell = (content: ReactNode, narrow = false) => (
+    <div className="os-setup-admin">
+      <div className={`os-setup-admin__brand${narrow ? " is-narrow" : ""}`}>
+        <img src="/favicon.webp" alt="" width={28} height={28} />
+        <span>OpenSchool</span>
+        <span className="os-setup-admin__context">Setting up your school</span>
       </div>
+      <Card className={`os-setup-admin__card${narrow ? " is-narrow" : ""}`}>{content}</Card>
+    </div>
+  );
+
+  if (done) {
+    return shell(
+      <Result
+        status="success"
+        title="Admin account created"
+        subTitle="Sign in with the username and password you just set. You'll be taken straight to school setup."
+        extra={<Button type="primary" size="large" href="/signin">Sign in</Button>}
+      />,
+      true,
     );
   }
 
-  return (
-    <div className="os-setup-wrapper">
-      <div className="os-setup-shell">
-        <section className="os-setup-card" aria-labelledby="setup-title">
-          <div className="os-setup-header">
-            <img src="/favicon.webp" alt="" width={44} height={44} className="os-setup-header__logo" />
-            <p className="os-setup-header__title">Open<span className="os-signin-card__title-accent">School</span></p>
-          </div>
+  return shell(
+    <>
+      <Steps size="small" current={0} items={STEPS} className="os-setup-admin__steps" />
 
-          <CustomStepper currentIndex={0} steps={STEPS} />
+      <Typography.Title level={3} className="os-setup-admin__title">Create your admin account</Typography.Title>
+      <Typography.Paragraph type="secondary">
+        You'll use this account to set up and run your school. Only one admin account can be created here.
+      </Typography.Paragraph>
 
-          <div className="os-setup-card__heading">
-            <p className="os-setup-eyebrow">Welcome to OpenSchool</p>
-            <h1 id="setup-title">Create your admin account</h1>
-            <p>Set up the account you’ll use to configure and run your school. <strong>This can only be done once.</strong></p>
-          </div>
+      <MutationErrorNotification isError={registerAdmin.isError} error={registerAdmin.error} title="Could not register admin" fallback="Something went wrong. Please try again." className="os-mb-4" />
+      <ErrorSummary errors={summaryErrors} />
 
-          <MutationErrorNotification isError={registerAdmin.isError} error={registerAdmin.error} title="Could not register admin" fallback="Something went wrong. Please try again." className="os-setup-card__error" />
-
-          <ErrorSummary errors={summaryErrors} />
-
-          <form className="os-setup-form" ref={summaryRef} onChange={recheck} onSubmit={(event) => { event.preventDefault(); submit(); }} noValidate>
-            <div className="os-setup-form__section">
-              <div className="os-setup-form__section-heading">
-                <span className="os-setup-form__section-icon"><TeamOutlined /></span>
-                <div><h2>Personal details</h2><p>Tell us who will manage this OpenSchool instance.</p></div>
-              </div>
-              <div className="os-setup-name-grid">
-                <TextField {...input("givenName", "First name", { autoComplete: "given-name" })} />
-                <TextField {...input("familyName", "Last name", { autoComplete: "family-name" })} />
-                <TextField {...input("email", "Email", { type: "email", autoComplete: "email", helperText: "Used for account recovery." })} />
-                <TextField {...input("username", "Username", { autoComplete: "username", helperText: "Your sign-in name." })} />
-                <TextField {...input("phone", "Phone number (optional)", { type: "tel", autoComplete: "tel", helperText: "Sri Lankan number, for example 0771234567." })} />
-              </div>
+      <form ref={summaryRef} onChange={recheck} onSubmit={(event) => { event.preventDefault(); submit(); }} noValidate>
+        <Divider className="os-setup-admin__divider" />
+        <div className="os-setup-admin__columns">
+          <section>
+            <Typography.Title level={5}>Your details</Typography.Title>
+            <div className="os-setup-pair">
+              <TextField {...input("givenName", "First name", { autoComplete: "given-name" })} />
+              <TextField {...input("familyName", "Last name", { autoComplete: "family-name" })} />
+              <TextField {...input("email", "Email", { type: "email", autoComplete: "email", helperText: "Used to reset your password." })} />
+              <TextField {...input("phone", "Phone number (optional)", { type: "tel", autoComplete: "tel", helperText: "For example 0771234567." })} />
             </div>
-
-            <div className="os-setup-form__section">
-              <div className="os-setup-form__section-heading">
-                <span className="os-setup-form__section-icon"><LockOutlined /></span>
-                <div><h2>Secure your account</h2><p>Choose a strong password that only you know.</p></div>
+          </section>
+          <section>
+            <Typography.Title level={5}>Sign-in details</Typography.Title>
+            <div className="os-setup-pair">
+              <div className="os-setup-admin__full">
+                <TextField {...input("username", "Username", { autoComplete: "username", helperText: "You'll sign in with this." })} />
               </div>
-              <div className="os-setup-security-grid">
-                <PasswordField {...input("password", "Password", { autoComplete: "new-password" })} />
-                <PasswordField {...input("confirmPassword", "Confirm password", { autoComplete: "new-password" })} />
-              </div>
-              <PasswordRequirements password={form.password} confirm={form.confirmPassword} />
+              <PasswordField {...input("password", "Password", { autoComplete: "new-password" })} />
+              <PasswordField {...input("confirmPassword", "Confirm password", { autoComplete: "new-password" })} />
             </div>
+            <PasswordRequirements password={form.password} confirm={form.confirmPassword} />
+          </section>
+        </div>
 
-            <div className="os-setup-form__footer">
-              <Button type="primary" size="large" htmlType="submit" loading={registerAdmin.isPending} className="os-full-width-btn">
-                {registerAdmin.isPending ? "Creating admin account…" : "Create admin account"}
-              </Button>
-              <div className="os-setup-signin-link">
-                Already set up an admin account?{" "}
-                <SignInButton>
-                  {({ signIn, isLoading }) => (
-                    <button type="button" onClick={() => signIn()} disabled={isLoading} className="os-setup-signin-link__btn">
-                      {isLoading ? "Signing in…" : "Sign in instead"}
-                    </button>
-                  )}
-                </SignInButton>
-              </div>
-            </div>
-          </form>
-        </section>
-      </div>
-    </div>
+        <Divider className="os-setup-admin__divider" />
+        <div className="os-setup-admin__footer">
+          <span className="os-setup-signin-link">
+            Already created the admin account?
+            <SignInButton>
+              {({ signIn, isLoading }) => (
+                <Button type="link" onClick={() => signIn()} disabled={isLoading} className="os-setup-signin-link__btn">
+                  {isLoading ? "Signing in…" : "Sign in"}
+                </Button>
+              )}
+            </SignInButton>
+          </span>
+          <Button type="primary" size="large" htmlType="submit" loading={registerAdmin.isPending}>
+            {registerAdmin.isPending ? "Creating account…" : "Create admin account"}
+          </Button>
+        </div>
+      </form>
+    </>,
   );
 }
